@@ -1,0 +1,16 @@
+[Unit]
+Description=Metaxy demo
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/metaxy-demo/game
+EnvironmentFile=-%h/.config/metaxy/model.env
+ExecStart=/bin/sh %h/metaxy-demo/game/deploy/start.sh
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

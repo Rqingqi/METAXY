@@ -1,0 +1,23 @@
+﻿const assert=require('node:assert/strict')
+const {registry}=require('./registry')
+const {api,act,committed}=registry()
+const state={page:'home',v:0,items:[]}
+const input={a:'demo.new',x:'sample',v:0}
+api.action(input.a,['home'],(s,x)=>{s.items.push(x)})
+assert.throws(()=>api.action(input.a,['home'],()=>{}))
+api.policy(({actor})=>actor==='allowed')
+assert.throws(()=>act(state,input,'other'))
+assert.throws(()=>act(state,{...input,v:1},'allowed'))
+assert.throws(()=>act(state,{...input,a:'unknown'},'allowed'))
+api.action('broken',['home'],s=>{s.items.push(1);throw Error()})
+assert.throws(()=>act(state,{...input,a:'broken'},'allowed'))
+const next=act(state,input,'allowed')
+assert.deepEqual(state.items,[])
+assert.deepEqual(next.items,['sample'])
+assert.equal(api.service('ai.chat'),undefined)
+let event
+api.observe(e=>{event=e})
+committed(input.a,'allowed',next.v)
+assert.deepEqual(event,{action:input.a,actor:'allowed',version:1})
+assert.equal(require('./server').view({...state,privateNote:'x'}).privateNote,undefined)
+console.log('PASS extensions')

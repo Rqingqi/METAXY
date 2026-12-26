@@ -1,0 +1,77 @@
+﻿const assert=require('node:assert/strict')
+const {initial,act,view}=require('./server')
+let s={...initial(),page:'home',power:400000}
+function go(a,x,actor){s=act(s,{a,x,v:s.v},actor);return view(s)}
+const stats=()=>[s.energy,s.health,s.coins,s.mood]
+assert.throws(()=>go('tvConnect'))
+go('job','cafe')
+for(let i=1;i<=3;i++){
+ if(i>1)go('again')
+ go('reset')
+ assert.equal(s.energy,100-i*10)
+ for(let cup=0;cup<3;cup++)go('serve',s.order)
+ assert.equal(s.outing,i===3)
+ assert.notEqual(s.dialogue,'invite')
+}
+go('exit')
+assert.deepEqual(s.friends,['cafe'])
+assert.throws(()=>go('tvOpen'))
+const original=Math.random
+try{
+ Math.random=()=>0
+ const coins=s.coins
+ assert.equal(go('visit','pairs').wantsHome,true)
+ assert.match(s.visit,/party/)
+ assert.equal(s.coins,coins)
+ go('visit','books')
+ assert.equal(s.coins,coins-.25)
+}finally{Math.random=original}
+assert.equal(go('returnHome').tvStage,'discover')
+assert.equal(go('tvConnect').tvStage,'choose')
+assert.throws(()=>go('tvConnect'))
+const before=stats()
+go('tvSelect','later')
+assert.equal(s.tvStage,'idle')
+go('tvOpen')
+go('tvSelect','draw')
+const id=s.drawing.id
+go('message','我要答案')
+assert.ok(s.drawing.answer)
+go('guessNext')
+assert.notEqual(s.drawing.id,id)
+assert.throws(()=>go('guessNext'))
+go('tvExit')
+go('tvOpen')
+go('tvSelect','parkour')
+assert.throws(()=>go('parkourWin',2))
+go('parkourWin',1)
+assert.throws(()=>go('parkourWin',1))
+go('parkourWin',2)
+for(let n=3;n<=6;n++)go('parkourWin',n)
+assert.throws(()=>go('parkourWin',7))
+go('tvExit')
+assert.deepEqual(stats(),before)
+s.energy=0
+assert.match(go('job','cafe').workRefusal,/没什么力气/)
+assert.equal(s.tvStage,'choose')
+go('tvExit')
+s.health=29
+go('message','今天怎么样',{model:{reply:'很好',usage:{input_tokens:200000,output_tokens:1}}})
+assert.equal(s.power,199999)
+go('rest')
+assert.equal(s.energy,40)
+assert.equal(s.health,29)
+assert.equal(s.usage,0)
+assert.match(s.logs[0],/今天和你一起通关了/)
+assert.doesNotMatch(s.logs[0],/技能/)
+s.mood=51
+go('job','cafe')
+go('exit')
+assert.equal(s.energy,30)
+go('comfort')
+go('job','cafe')
+assert.equal(s.page,'home')
+go('rest')
+assert.deepEqual([s.energy,s.mood,s.health],[100,80,34])
+assert.doesNotMatch(s.logs[0],/通关/)
+console.log('PASS outing, TV, postponement, replay, energy, mood, health and daily journal')

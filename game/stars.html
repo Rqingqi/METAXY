@@ -1,0 +1,96 @@
+<!doctype html><meta charset="utf-8"><title>双星</title>
+<style>body{margin:0;display:grid;place-items:center;height:100vh;background:#130941}main{width:min(100vw,177.777vh);aspect-ratio:16/9;container-type:inline-size;position:relative;overflow:hidden;background:url(/Demo-Art01/BirthA/Sky.png) center/cover;color:#fff0cd;font:bold 16px "Microsoft YaHei",sans-serif}main>*{position:absolute}button{cursor:pointer;font:inherit}#left{background:transparent url(/Demo-Art01/Stars02/Star.png) center/contain no-repeat;border:0;aspect-ratio:1;filter:drop-shadow(0 0 2cqw #ffa855)}#left,#right{animation:float 3s ease-in-out infinite}#right{opacity:.62}#right,#kid,#small{image-rendering:pixelated}span{text-align:center;font-size:2.3cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#label{font-size:1.9cqw}div,#next{background:#fff0cd;border:.4cqw solid #361833;color:#361833;padding:1.7cqw;font-size:2cqw;text-align:center;box-shadow:0 .45cqw #361833}#next{background:#ae284d;color:white;padding:1cqw}#talk:after{content:'';position:absolute;top:99%;left:48%;border:1.4cqw solid transparent;border-top-color:#fff0cd}@keyframes float{50%{transform:translateY(-.8cqw)}}#kid{height:46.6667%;object-fit:contain;object-position:center bottom}#big{height:58.148%}#small{height:10.741%}#letter{height:8.148%}.waiting>*:not(#prologue){visibility:hidden}
+#prologue{inset:0;z-index:4;overflow:hidden;background:radial-gradient(ellipse at 50% 80%,#702565,#280d46 48%,#0b0321 95%)}
+#prologue>*{position:absolute}
+#prologue .glint{width:.55cqw;aspect-ratio:1;background:#ffe08c;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
+
+/* Keep WebView's tap overlay off full-scene click targets. */
+*{-webkit-tap-highlight-color:transparent}
+@media (any-pointer:coarse){
+ html,body,body *{-webkit-user-select:none;user-select:none}
+ input,textarea,[contenteditable]:not([contenteditable="false"]),[contenteditable="true"] *{-webkit-user-select:text;user-select:text}
+ img,canvas,button{-webkit-touch-callout:none;-webkit-user-drag:none}
+ :focus:not(:focus-visible){outline:none}
+}
+</style>
+<main class="waiting"><img id="kid"><button id="left" aria-label="轻触你的星星"></button><img id="right" src="/Demo-Art01/Parts/P1-1.png"><span id="tip">轻触你的星星</span><span id="label"></span><img hidden id="big" src="/Demo-Art01/Stars01/Phone.png"><img hidden id="small" src="/Demo-Art01/Stars02/KidFlip.png"><img hidden id="letter" src="/Demo-Art01/Stars01/Letter.png"><div hidden id="talk">星星变成手机了……咦？旁边还有封信！</div><button hidden id="next">去手机上找她吧。</button><div hidden id="chat"></div></main>
+<script>
+const $=k=>document.getElementById(k),p=new URLSearchParams(location.hash.slice(1)),n=p.get('name')||'小崽';
+$('kid').src='/Demo-Art01/BirthA/PixelKid'+(['1','2'].includes(p.get('h'))?p.get('h'):0)+'.png';
+$('label').textContent=n+' 的星星';$('chat').textContent=n+'：你好啊，谢谢你给我起了名字，我该怎么称呼你呢？';
+for(let [k,x,y,w] of [['kid',317,119,79],['left',75,56,100],['right',336,52,42],['tip',35,164,180],['label',267,98,180],['big',80,60,90],['small',326,166,15],['letter',374,172,31],['talk',249,51,196],['next',196,226,114],['chat',105,82,250]])Object.assign($(k).style,{left:x/4.8+'%',top:y/2.7+'%',width:w/4.8+'%'});
+function play(k,ms,frames=[{opacity:0},{opacity:1}]){$(k).hidden=false;return $(k).animate(frames,{duration:ms,fill:'forwards',easing:'ease-in-out'}).finished}
+function burst(x,y){for(let i=0;i<22;i++){let a=document.createElement('i'),t=i*2.4,r=4+i%7;a.style.cssText='left:'+x+'%;top:'+y+'%;background:#fff5ae;width:.5cqw;height:.5cqw';document.querySelector('main').append(a);a.animate([{opacity:1},{opacity:0,transform:'translate('+Math.cos(t)*r+'cqw,'+Math.sin(t)*r+'cqw)'}],900).onfinish=()=>a.remove()}}
+async function prologue(){
+ const video=document.createElement('video')
+ video.id='prologue';video.muted=true;video.playsInline=true;video.preload='auto'
+ video.style.cssText='width:100%;height:100%;object-fit:cover;background:black'
+ document.querySelector('main').append(video)
+ video.src='/witch-intro.webm'
+ try{
+ await new Promise((resolve,reject)=>{
+ let timeout
+ const reset=()=>{clearTimeout(timeout);timeout=setTimeout(()=>reject(Error('video stalled')),6000)}
+ video.ontimeupdate=reset
+ video.onended=()=>{clearTimeout(timeout);resolve()}
+ video.onerror=()=>{clearTimeout(timeout);reject(Error('video unavailable'))}
+ reset();video.play().catch(reject)
+ })
+ await video.animate([{opacity:1},{opacity:0}],{duration:550,fill:'forwards'}).finished
+ }catch{video.remove();await fallbackIntro()}
+}
+async function fallbackIntro(){
+ const stage=document.querySelector('main'),veil=document.createElement('section')
+ veil.id='prologue';stage.append(veil)
+ const witch=new Image();witch.src='/Demo-Art01/Raw/WitchFold04.png'
+ witch.style.cssText='width:82%;bottom:-1%;left:9%';veil.append(witch)
+ const move=(el,frames,duration,delay=0)=>el.animate(frames,{duration,delay,fill:'both',easing:'ease-in-out'})
+ if(!witch.complete)await new Promise(resolve=>{witch.onload=witch.onerror=resolve;setTimeout(resolve,800)})
+ witch.style.opacity=0
+ const start=performance.now()
+ const rise=setInterval(()=>{
+ const t=performance.now()-start
+ witch.style.opacity=Math.max(0,Math.min(1,t/720,(3000-t)/650))
+ witch.style.transform='translateY('+Math.max(0,5-t/150)+'%) scale('+(0.97+t/34000)+')'
+ if(t>=3000)clearInterval(rise)
+ },20)
+ for(const dir of [-1,1]){
+ const star=new Image();star.src='/Demo-Art01/Stars02/Star.png'
+ star.style.cssText='left:45%;top:79%;width:10%;filter:drop-shadow(0 0 1.6cqw #ffcb55)'
+ veil.append(star)
+ move(star,[{opacity:0,transform:'scale(.1)'},{opacity:1,offset:.24,transform:'translateY(-5cqw) scale(.8)'},{opacity:1,offset:.68,transform:'translate('+dir*9+'cqw,-18cqw) scale(.9)'},{opacity:0,transform:'translate('+dir*24+'cqw,-38cqw) scale(.3)'}],1720,1400)
+ }
+ for(let i=0;i<62;i++){
+ const spark=document.createElement('i');spark.className='glint';veil.append(spark)
+ const x=Math.cos(i*2.4)*(12+i%42),y=Math.sin(i*2.4)*32-26
+ spark.style.left='50%';spark.style.top='86%'
+ move(spark,[{opacity:0},{opacity:1,offset:.25},{opacity:0,transform:'translate('+x+'cqw,'+y+'cqw) scale('+(1+i%4)+')'}],1750,700+i*16)
+ }
+ const arc=document.createElement('i')
+ arc.style.cssText='left:50%;top:85%;width:15cqw;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 .15cqw #ffcf74,0 0 0 1cqw #fff1,0 0 0 1.1cqw #e973a0;background:radial-gradient(#fffbd3,transparent 70%)'
+ veil.append(arc)
+ move(arc,[{opacity:0,transform:'translate(-50%,-50%) scale(.1)'},{opacity:1,offset:.42},{opacity:0,transform:'translate(-50%,-50%) scale(6)'}],1750,1000)
+ await Promise.race([move(veil,[{opacity:1},{opacity:0}],680,2480).finished,new Promise(r=>setTimeout(r,3200))])
+}
+async function reveal(){
+ const stage=document.querySelector('main')
+ $('prologue')?.remove();stage.classList.remove('waiting')
+ $('left').disabled=true
+ moveIn($('kid'),550)
+ const stars=[$('left'),$('right')]
+ await Promise.race([new Promise(r=>setTimeout(r,1050)),Promise.all(stars.map((el,i)=>el.animate([{opacity:0,transform:'translate('+(i?'-24':'24')+'cqw,-12cqw) scale(.15) rotate(-55deg)'},{opacity:1,offset:.45},{opacity:i ? .62 : 1,transform:'none'}],{duration:980,easing:'cubic-bezier(.18,.75,.34,1)'}).finished))])
+ $('left').disabled=false
+ function moveIn(el,duration,delay=0){el.animate([{opacity:0},{opacity:1}],{duration,delay,fill:'backwards'})}
+}
+for(const id of ['tip','label'])$(id).hidden=true
+prologue().catch(()=>{}).then(reveal).finally(()=>{for(const id of ['tip','label'])$(id).hidden=false;$('left').disabled=false})
+$('left').onclick=async()=>{
+$('left').disabled=true;$('tip').hidden=$('label').hidden=true;
+await play('left',1350,[{transform:'scale(1)'},{transform:'scale(1.75) rotate(25deg)',filter:'brightness(1.7)'},{transform:'scale(.05) rotate(180deg)',opacity:0}]);
+burst(26,42);await play('big',800,[{opacity:0,transform:'scale(.25)'},{opacity:1,transform:'scale(1)'}]);
+await play('right',1550,[{opacity:.62},{opacity:1,filter:'brightness(1.65)',transform:'translateY(0)'},{transform:'translate(-4.6cqw,22cqw) scale(.32)',opacity:1}]);
+$('right').hidden=true;burst(70,66);await play('small',400);await play('letter',670);await play('talk',500);setTimeout(()=>$('next').hidden=false,950)};
+$('next').onclick=()=>parent.postMessage("phone",location.origin)
+</script>
+
+

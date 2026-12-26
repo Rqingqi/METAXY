@@ -1,0 +1,16 @@
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+ xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+ x:Class="MetaxyClient.MainPage" BackgroundColor="#100F24" SafeAreaEdges="None">
+ <Grid SafeAreaEdges="None">
+  <WebView IsVisible="False" x:Name="Game" Navigating="CheckNavigation" Navigated="Finished"/>
+  <VerticalStackLayout x:Name="Status" HorizontalOptions="Center" VerticalOptions="Center" Spacing="16">
+   <Label Text="Metaxy" FontSize="32" TextColor="#FFF2D4" HorizontalTextAlignment="Center"/>
+   <Label x:Name="Message" Text="正在连接小镇…" TextColor="White" HorizontalTextAlignment="Center"/>
+   <Button x:Name="Retry" Text="重新连接" IsVisible="False" Clicked="Connect"/>
+  </VerticalStackLayout>
+  <Grid x:Name="Rotate" BackgroundColor="#100F24" IsVisible="False">
+   <Label Text="请将手机横过来继续游戏" TextColor="#FFF2D4" HorizontalOptions="Center" VerticalOptions="Center"/>
+  </Grid>
+ </Grid>
+</ContentPage>
+

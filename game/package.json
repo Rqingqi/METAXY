@@ -1,0 +1,10 @@
+{
+  "name": "metaxy-game",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "ds-test": "node server.js --ds-test",
+    "test": "node runtime.js --test --test-concurrency=1 *.test.js test.js",
+    "backup": "node backup.js"
+  }
+}

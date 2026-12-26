@@ -1,0 +1,32 @@
+if(require.main===module&&require('./runtime').relaunch(__filename))return
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const {initial,act,view}=require('./server')
+let s={...initial(),page:'home',look:[0,0,0,0],tokens:5000,tvConnected:true}
+function go(a,x){s=act(s,{a,x,v:s.v});return view(s)}
+go('gift','星屑灯');go('buyOutfit',1);go('gift','星屑灯');go('buyOutfit',2)
+assert.equal(s.dispatching,undefined)
+assert.throws(()=>go('buyOutfit',2))
+assert.equal(go('dispatch').parcelQueue.length,3)
+assert.throws(()=>go('dispatch'))
+assert.throws(()=>go('gift','云朵抱枕'))
+assert.equal(go('received').parcel,undefined)
+assert.deepEqual(s.owned,[0,1,2])
+assert.equal(s.tokens,2400)
+assert.equal(s.lifeEvents.filter(e=>e.type==='gift').length,4)
+assert.throws(()=>go('received'))
+const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'mx-soup-'))
+process.env.METAXY_SOUP_DB=path.join(dir,'test.sqlite')
+process.env.METAXY_SOUP_JSON=path.join(dir,'test.json')
+try{
+ go('tvOpen');assert(go('tvSelect','soup').soup.choose);assert(go('soupRole','玩家').soup.empty)
+ const db=new (require('node:sqlite').DatabaseSync)(process.env.METAXY_SOUP_DB)
+ db.exec(fs.readFileSync(path.join(__dirname,'soup-schema.sql'),'utf8'))
+ db.prepare('insert into soup values(?,?,?,?,?,?,?)').run('1','标题','汤面','隐藏答案','["线索"]','{"问题":"是","推理":"答对了"}',1)
+ db.close()
+ go('soupNext');assert(!JSON.stringify(go('soupRole','玩家')).includes('隐藏答案'))
+ assert.equal(go('soupAsk','问题？').soup.history[0].reply,'是')
+ assert.equal(go('soupHint').soup.history[1].reply,'线索')
+ assert.equal(go('soupAsk','推理').soup.solution,'隐藏答案')
+ go('soupNext');assert.equal(go('soupRole','主持人').soup.solution,'隐藏答案');assert.equal(go('soupReveal').soup.solution,'隐藏答案')
+ go('tvExit');assert.throws(()=>go('soupAsk','问题'))
+}finally{fs.rmSync(dir,{recursive:true,force:true})}

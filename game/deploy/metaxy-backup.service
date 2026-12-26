@@ -1,0 +1,7 @@
+[Unit]
+Description=Metaxy daily SQLite snapshot
+[Service]
+Type=oneshot
+WorkingDirectory=%h/metaxy-demo/game
+ExecStart=/bin/sh %h/metaxy-demo/game/deploy/start.sh ../服务器填写表.env backup
+UMask=0077

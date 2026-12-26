@@ -1,0 +1,21 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const run=require('./admin'),{initial,view}=require('./server'),world=require('./world-memory')
+const dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'mx-admin-'))
+try{
+ const db=require('./storage')(dir)
+ const state={...initial(),page:'home',day:3,library:{0:1}}
+ assert.deepEqual(Object.keys(view(state).bookBodies),['0'])
+ world.read(state,0)
+ assert.equal(world.context(state).books[0].readChapters.length,1)
+ db.create({user:'demo_test',state,salt:'a',hash:'b'})
+ db.create({user:'player',state,salt:'a',hash:'c'})
+ db.report('demo_test','chat','ok',{total_tokens:42})
+ db.close()
+ assert.throws(()=>run(dir,'reset','player'))
+ const [{backup}]=run(dir,'reset','demo_test')
+ assert.equal(run(dir,'status','demo_test')[0].day,1)
+ assert.equal(run(dir,'status','player')[0].day,3)
+ run(dir,'restore','demo_test',path.basename(backup))
+ assert.equal(run(dir,'status','demo_test')[0].day,3)
+ assert.equal(run(dir,'usage')[0].tokens,42)
+}finally{fs.rmSync(dir,{recursive:true,force:true})}
